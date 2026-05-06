@@ -1,0 +1,244 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+-- [1] NHÓM BẢNG ĐỘC LẬP (KHÔNG CÓ KHÓA NGOẠI)
+CREATE TABLE public.nguoi_dung (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  ho_ten character varying NOT NULL,
+  email character varying NOT NULL UNIQUE,
+  email_xac_nhan timestamp with time zone,
+  mat_khau character varying NOT NULL DEFAULT ''::character varying,
+  anh_dai_dien character varying DEFAULT NULL::character varying,
+  hoat_dong smallint NOT NULL DEFAULT 1,
+  token_ghi_nho character varying DEFAULT NULL::character varying,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.mon_hoc (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  ten character varying NOT NULL,
+  mo_ta text,
+  hinh_anh character varying DEFAULT NULL::character varying,
+  hoat_dong smallint NOT NULL DEFAULT 1,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  xoa_luc timestamp with time zone
+);
+CREATE TABLE public.vai_tro (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  name character varying NOT NULL,
+  guard_name character varying NOT NULL DEFAULT 'web'::character varying,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.quyen_han (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  name character varying NOT NULL,
+  guard_name character varying NOT NULL DEFAULT 'web'::character varying,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.bo_nho_dem (
+  key character varying NOT NULL,
+  value text NOT NULL,
+  het_han bigint NOT NULL,
+  CONSTRAINT bo_nho_dem_pkey PRIMARY KEY (key)
+);
+CREATE TABLE public.bo_nho_dem_khoa (
+  key character varying NOT NULL,
+  chu_so_huu character varying NOT NULL,
+  het_han bigint NOT NULL,
+  CONSTRAINT bo_nho_dem_khoa_pkey PRIMARY KEY (key)
+);
+CREATE TABLE public.dat_lai_mat_khau (
+  email character varying NOT NULL,
+  token character varying NOT NULL,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT dat_lai_mat_khau_pkey PRIMARY KEY (email)
+);
+CREATE TABLE public.hang_doi (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  ten_hang character varying NOT NULL,
+  du_lieu text NOT NULL,
+  so_lan_thu smallint NOT NULL,
+  giu_luc bigint,
+  san_sang_luc bigint NOT NULL,
+  tao_luc bigint NOT NULL
+);
+CREATE TABLE public.hang_doi_that_bai (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  uuid character varying NOT NULL UNIQUE,
+  ket_noi text NOT NULL,
+  ten_hang text NOT NULL,
+  du_lieu text NOT NULL,
+  loi text NOT NULL,
+  that_bai_luc timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.lich_su_migration (
+  id integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  migration character varying NOT NULL,
+  batch integer NOT NULL
+);
+CREATE TABLE public.phien_lam_viec (
+  id character varying NOT NULL,
+  nguoi_dung_id bigint,
+  dia_chi_ip character varying DEFAULT NULL::character varying,
+  trinh_duyet text,
+  du_lieu text NOT NULL,
+  hoat_dong_cuoi bigint NOT NULL,
+  CONSTRAINT phien_lam_viec_pkey PRIMARY KEY (id)
+);
+
+-- [2] NHÓM BẢNG CÓ KHÓA NGOẠI (THEO THỨ TỰ PHỤ THUỘC)
+CREATE TABLE public.chuong (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  mon_hoc_id bigint NOT NULL,
+  tieu_de character varying NOT NULL,
+  mo_ta text,
+  thu_tu integer NOT NULL DEFAULT 0,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT chuong_mon_hoc_id_fkey FOREIGN KEY (mon_hoc_id) REFERENCES public.mon_hoc(id)
+);
+CREATE TABLE public.cau_hoi (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  chuong_id bigint NOT NULL,
+  noi_dung text NOT NULL,
+  hinh_anh character varying DEFAULT NULL::character varying,
+  do_kho smallint NOT NULL DEFAULT 1,
+  giai_thich text,
+  nguon nguon_cau_hoi NOT NULL DEFAULT 'tu_nhap',
+  tao_boi bigint NOT NULL,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  xoa_luc timestamp with time zone,
+  CONSTRAINT cau_hoi_chuong_id_fkey FOREIGN KEY (chuong_id) REFERENCES public.chuong(id),
+  CONSTRAINT cau_hoi_tao_boi_fkey FOREIGN KEY (tao_boi) REFERENCES public.nguoi_dung(id)
+);
+CREATE TABLE public.dap_an (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  cau_hoi_id bigint NOT NULL,
+  noi_dung text NOT NULL,
+  la_dung smallint NOT NULL DEFAULT 0,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT dap_an_cau_hoi_id_fkey FOREIGN KEY (cau_hoi_id) REFERENCES public.cau_hoi(id)
+);
+CREATE TABLE public.de_thi (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  tieu_de character varying NOT NULL,
+  mon_hoc_id bigint NOT NULL,
+  tao_boi bigint NOT NULL,
+  mo_ta text,
+  thoi_gian integer NOT NULL DEFAULT 60,
+  so_cau_hoi integer NOT NULL DEFAULT 20,
+  diem_dat integer NOT NULL DEFAULT 50,
+  so_lan_thi integer NOT NULL DEFAULT 0,
+  loai loai_de_thi NOT NULL DEFAULT 'ngau_nhien',
+  trang_thai trang_thai_de_thi NOT NULL DEFAULT 'dang_mo',
+  mo_luc timestamp with time zone,
+  dong_luc timestamp with time zone,
+  xao_tron_cau_hoi smallint NOT NULL DEFAULT 1,
+  xao_tron_dap_an smallint NOT NULL DEFAULT 1,
+  hien_ket_qua_ngay smallint NOT NULL DEFAULT 1,
+  so_cau_de integer NOT NULL DEFAULT 5,
+  so_cau_tb integer NOT NULL DEFAULT 10,
+  so_cau_kho integer NOT NULL DEFAULT 5,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  xoa_luc timestamp with time zone,
+  CONSTRAINT de_thi_mon_hoc_id_fkey FOREIGN KEY (mon_hoc_id) REFERENCES public.mon_hoc(id),
+  CONSTRAINT de_thi_tao_boi_fkey FOREIGN KEY (tao_boi) REFERENCES public.nguoi_dung(id)
+);
+CREATE TABLE public.de_thi_cau_hoi (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  de_thi_id bigint NOT NULL,
+  cau_hoi_id bigint NOT NULL,
+  thu_tu integer NOT NULL DEFAULT 0,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT de_thi_cau_hoi_de_thi_id_fkey FOREIGN KEY (de_thi_id) REFERENCES public.de_thi(id),
+  CONSTRAINT de_thi_cau_hoi_cau_hoi_id_fkey FOREIGN KEY (cau_hoi_id) REFERENCES public.cau_hoi(id)
+);
+CREATE TABLE public.lop_hoc (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  ten_lop character varying NOT NULL,
+  ma_lop character varying NOT NULL UNIQUE,
+  giao_vien_id bigint NOT NULL,
+  mo_ta text,
+  hoat_dong smallint NOT NULL DEFAULT 1,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT lop_hoc_giao_vien_id_fkey FOREIGN KEY (giao_vien_id) REFERENCES public.nguoi_dung(id)
+);
+CREATE TABLE public.lop_hoc_de_thi (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  lop_hoc_id bigint NOT NULL,
+  de_thi_id bigint NOT NULL,
+  them_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT lop_hoc_de_thi_lop_hoc_id_fkey FOREIGN KEY (lop_hoc_id) REFERENCES public.lop_hoc(id),
+  CONSTRAINT lop_hoc_de_thi_de_thi_id_fkey FOREIGN KEY (de_thi_id) REFERENCES public.de_thi(id)
+);
+CREATE TABLE public.lop_hoc_hoc_sinh (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  lop_hoc_id bigint NOT NULL,
+  hoc_sinh_id bigint NOT NULL,
+  tham_gia_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT lop_hoc_hoc_sinh_lop_hoc_id_fkey FOREIGN KEY (lop_hoc_id) REFERENCES public.lop_hoc(id),
+  CONSTRAINT lop_hoc_hoc_sinh_hoc_sinh_id_fkey FOREIGN KEY (hoc_sinh_id) REFERENCES public.nguoi_dung(id)
+);
+CREATE TABLE public.luot_thi (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  de_thi_id bigint NOT NULL,
+  nguoi_dung_id bigint NOT NULL,
+  diem_so numeric NOT NULL DEFAULT 0,
+  so_cau_dung integer NOT NULL DEFAULT 0,
+  tong_cau integer NOT NULL DEFAULT 0,
+  trang_thai trang_thai_luot_thi NOT NULL DEFAULT 'dang_lam',
+  bat_dau_luc timestamp with time zone,
+  nop_luc timestamp with time zone,
+  thoi_gian_lam integer NOT NULL DEFAULT 0,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT luot_thi_de_thi_id_fkey FOREIGN KEY (de_thi_id) REFERENCES public.de_thi(id),
+  CONSTRAINT luot_thi_nguoi_dung_id_fkey FOREIGN KEY (nguoi_dung_id) REFERENCES public.nguoi_dung(id)
+);
+CREATE TABLE public.chon_dap_an (
+  id bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  luot_thi_id bigint NOT NULL,
+  cau_hoi_id bigint NOT NULL,
+  dap_an_id bigint,
+  la_dung smallint NOT NULL DEFAULT 0,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT chon_dap_an_luot_thi_id_fkey FOREIGN KEY (luot_thi_id) REFERENCES public.luot_thi(id),
+  CONSTRAINT chon_dap_an_cau_hoi_id_fkey FOREIGN KEY (cau_hoi_id) REFERENCES public.cau_hoi(id),
+  CONSTRAINT chon_dap_an_dap_an_id_fkey FOREIGN KEY (dap_an_id) REFERENCES public.dap_an(id)
+);
+CREATE TABLE public.nguoi_dung_co_quyen (
+  quyen_han_id bigint NOT NULL,
+  model_type character varying NOT NULL,
+  model_id bigint NOT NULL,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT nguoi_dung_co_quyen_pkey PRIMARY KEY (quyen_han_id, model_id, model_type),
+  CONSTRAINT nguoi_dung_co_quyen_quyen_han_id_fkey FOREIGN KEY (quyen_han_id) REFERENCES public.quyen_han(id)
+);
+CREATE TABLE public.nguoi_dung_co_vai_tro (
+  vai_tro_id bigint NOT NULL,
+  model_type character varying NOT NULL,
+  model_id bigint NOT NULL,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT nguoi_dung_co_vai_tro_pkey PRIMARY KEY (vai_tro_id, model_id, model_type),
+  CONSTRAINT nguoi_dung_co_vai_tro_vai_tro_id_fkey FOREIGN KEY (vai_tro_id) REFERENCES public.vai_tro(id)
+);
+CREATE TABLE public.vai_tro_co_quyen (
+  quyen_han_id bigint NOT NULL,
+  vai_tro_id bigint NOT NULL,
+  tao_luc timestamp with time zone NOT NULL DEFAULT now(),
+  cap_nhat_luc timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT vai_tro_co_quyen_pkey PRIMARY KEY (quyen_han_id, vai_tro_id),
+  CONSTRAINT vai_tro_co_quyen_quyen_han_id_fkey FOREIGN KEY (quyen_han_id) REFERENCES public.quyen_han(id),
+  CONSTRAINT vai_tro_co_quyen_vai_tro_id_fkey FOREIGN KEY (vai_tro_id) REFERENCES public.vai_tro(id)
+);
